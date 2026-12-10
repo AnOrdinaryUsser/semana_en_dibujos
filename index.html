@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La semana en dibujos</title>
+<meta name="description" content="Juego para grupos. Cada persona responde dibujando y todos los dibujos salen a pasear por un patio animado.">
+<meta name="theme-color" content="#DC001B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE cálida y alegre, para un grupo que se conoce
+   IDEA un patio al atardecer, donde los dibujos de cada uno salen a jugar
+   PICTURE el patio animado con colinas, sol y figuras que se mueven
+   COLOUR y TYPE rojo salesiano #DC001B, blanco, amarillo sol; Baloo 2 + Nunito
+   LAYOUT una columna centrada, un paso tras otro, pensado para el móvil */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a0b0d);--ink:light-dark(#1d1416,#f6ecec);--card:light-dark(#fff,#2a1417);--line:light-dark(#ecd9db,#4a2529);--red:#DC001B;--red2:#A80012;--sun:#FFC93C;--muted:light-dark(#6b5457,#cdb4b6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.sun{background:var(--sun);border-color:var(--sun);color:#1d1416}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.wrap{max-width:780px;margin:0 auto;padding:0 max(4vw,14px) 48px}
+.hide{display:none!important}
+.muted{color:var(--muted);font-size:14px}
+.err{color:var(--red);font-weight:700;min-height:1.5em;margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:16px max(4vw,14px)}
+.top .in{max-width:780px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,6vw,40px)}
+.chip{font-weight:700;font-size:14px;padding:6px 12px;border-radius:99px;background:#fff;color:var(--red2);white-space:nowrap}
+.estado{font-size:14px;font-weight:700;padding:8px max(4vw,14px);background:var(--sun);color:#1d1416;text-align:center}
+</style>
+<header class="top"><div class="in"><h1>La semana en dibujos</h1><span class="chip hide" id="salaChip"></span></div></header>
+<div class="estado hide" id="estado"></div>
+
+<div class="wrap">
+
+<style>
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
+.card h2{font-size:24px;margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 180px}
+label{display:block;font-weight:700;margin:10px 0 6px}
+textarea{min-height:170px;resize:vertical}
+</style>
+<section id="vInicio">
+  <div class="card">
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" maxlength="24" autocomplete="given-name" placeholder="Cómo te llaman en el grupo">
+  </div>
+  <div class="card">
+    <h2>Entrar en una sala</h2>
+    <p class="muted">Pide el código a quien ha creado la sala, o escanea su código QR.</p>
+    <div class="row"><input id="codigo" maxlength="4" placeholder="Código, por ejemplo KQZR" autocapitalize="characters" style="text-transform:uppercase"><button class="pri" id="bEntrar">Entrar</button></div>
+    <p class="err" id="errEntrar"></p>
+  </div>
+  <div class="card">
+    <h2>Crear una sala</h2>
+    <p class="muted">Este móvil u ordenador será el centro de la partida. Mantén la página abierta mientras jugáis, y mejor si se proyecta en una pantalla.</p>
+    <label for="preguntas">Preguntas, una por línea</label>
+    <textarea id="preguntas"></textarea>
+    <div class="row" style="margin-top:10px"><button class="pri" id="bCrear">Crear sala</button><button id="bLocal">Jugar en un solo móvil</button><button id="bRecuperar" class="hide"></button></div>
+    <p class="err" id="errCrear"></p>
+  </div>
+</section>
+
+<style>
+.q{font-family:"Baloo 2",system-ui,sans-serif;font-size:clamp(24px,5vw,34px);line-height:1.1;margin:6px 0 12px}
+.q b{display:inline-block;background:var(--red);color:#fff;border-radius:10px;padding:0 10px;margin-right:8px;font-size:.7em;vertical-align:middle}
+.paper{position:relative;aspect-ratio:1;max-width:520px;margin:0 auto;background:#fff;border-radius:20px;border:2px solid var(--line);overflow:hidden;touch-action:none}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.sw{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid var(--line)}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg) inset}
+.tools button.on{background:var(--red);border-color:var(--red);color:#fff}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style>
+<section id="vDibujar" class="hide">
+  <p class="muted" id="paso" style="margin-top:16px"></p>
+  <p class="q" id="pregunta"></p>
+  <div class="paper"><canvas id="pad" aria-label="Zona para dibujar"></canvas></div>
+  <div class="tools" id="colores"></div>
+  <div class="tools">
+    <button id="tFino">Fino</button><button id="tGordo" class="on">Gordo</button><button id="tGoma">Goma</button>
+    <button id="tDeshacer">Deshacer</button><button id="tBorrar">Borrar todo</button>
+  </div>
+  <div class="nav"><button id="bSaltar">Saltar pregunta</button><button class="pri" id="bSig">Guardar y seguir</button></div>
+  <p class="err" id="errDib"></p>
+</section>
+
+<style>
+.stage{position:relative;height:clamp(320px,62vh,640px);margin-top:16px;border-radius:24px;overflow:hidden;background:linear-gradient(#ffb48a 0%,#ffe2b0 48%,#fff3dc 100%);box-shadow:0 10px 30px #a8001233}
+.stage svg.land,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.sol{position:absolute;top:14%;right:12%;width:clamp(48px,12vw,80px);aspect-ratio:1;border-radius:50%;background:#FFC93C;box-shadow:0 0 40px #ffc93c99}
+.empty{position:absolute;inset:auto 0 24%;text-align:center;font-weight:700;color:#1d1416;padding:0 20px}
+.tip{position:absolute;pointer-events:none;background:#1d1416e6;color:#fff;padding:8px 12px;border-radius:12px;font-size:14px;max-width:240px;transform:translate(-50%,-110%)}
+.qr{position:absolute;top:12px;left:12px;background:#fff;color:#1d1416;border-radius:16px;padding:10px;text-align:center;box-shadow:0 6px 20px #0003;max-width:46%}
+.qr svg{display:block;width:150px;height:150px;max-width:100%}
+.qr strong{font-family:"Baloo 2",sans-serif;font-size:28px;letter-spacing:.06em;display:block;line-height:1}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.bar button.on{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<section id="vLienzo" class="hide">
+  <div class="stage" id="stage">
+    <div class="sol" aria-hidden="true"></div>
+    <svg class="land" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 225 Q90 185 180 215 T400 205 V300 H0Z" fill="#e8a33d" opacity=".55"/>
+      <path d="M0 255 Q120 228 230 250 T400 245 V300 H0Z" fill="#DC001B" opacity=".85"/>
+    </svg>
+    <canvas id="cv" aria-label="Patio animado con los dibujos del grupo"></canvas>
+    <p class="empty" id="emptyMsg">Aquí saldrán a jugar los dibujos en cuanto alguien termine.</p>
+    <div class="qr hide" id="qrBox"><div id="qr"></div><strong id="qrCode"></strong><span class="muted" style="color:#6b5457">Escanea para entrar</span></div>
+    <div class="tip hide" id="tip"></div>
+  </div>
+  <div class="bar" id="filtros"></div>
+  <div class="bar">
+    <button id="bAgitar" class="sun">Agitar</button>
+    <button id="bNombres">Ver nombres</button>
+    <button id="bQR" class="hide">Mostrar QR</button>
+    <button id="bDibujar">Dibujar</button>
+    <button id="bFoto">Guardar imagen</button>
+    <button id="bSalir">Salir</button>
+  </div>
+  <p class="muted" id="cuenta"></p>
+</section>
+
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const show=id=>{for(const v of['vInicio','vDibujar','vLienzo'])$('#'+v).classList.toggle('hide',v!==id);scrollTo(0,0)};
+const PREFIJO='semana-dibujos-sdb-v1-';
+const DEF=['¿Cómo ha sido tu semana?','Lo mejor de la semana','Lo que más te ha costado','¿Dónde has encontrado a Dios esta semana?'];
+const COLS=['#1d1416','#DC001B','#f78c35','#FFC93C','#2a9d8f','#118ab2','#7b4bb7','#8a5a3c'];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let persona=store.get('sd-uid');if(!persona){persona=Math.random().toString(36).slice(2,10);store.set('sd-uid',persona)}
+$('#nombre').value=store.get('sd-nombre')||'';
+$('#preguntas').value=DEF.join('\n');
+
+/* estado de la partida */
+let yaConectado=false,modo=null,sala=null,preguntas=[],qi=0,peer=null,conns=[],hostConn=null,misDibujos=new Map(),dibujos=new Map(),wake=null;
+const etiqueta=i=>{const p=preguntas[i]||'';return p.includes('|')?p.split('|')[0].trim():'P'+(i+1)};
+const textoP=i=>{const p=preguntas[i]||'';return p.includes('|')?p.split('|').slice(1).join('|').trim():p};
+const estado=t=>{$('#estado').textContent=t||'';$('#estado').classList.toggle('hide',!t)};
+const nombre=()=>{const n=$('#nombre').value.trim();if(n)store.set('sd-nombre',n);return n};
+const nuevoCodigo=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
+const valido=d=>d&&typeof d.id==='string'&&d.id.length<40&&typeof d.png==='string'&&d.png.startsWith('data:image/png;base64,')&&d.png.length<600000&&Number.isInteger(d.q)&&d.q>=0&&d.q<20;
+const limpio=d=>({id:d.id,autor:String(d.autor||'').slice(0,24),q:d.q,png:d.png,t:+d.t||Date.now()});
+const pedirPantalla=async()=>{try{wake=await navigator.wakeLock?.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(modo==='host'&&document.visibilityState==='visible')pedirPantalla()});
+
+/* recuperar una sala guardada en este dispositivo */
+try{const g=JSON.parse(store.get('sd-host')||'null');if(g&&g.code){const b=$('#bRecuperar');b.textContent='Recuperar la sala '+g.code;b.classList.remove('hide');b.onclick=()=>crearHost(g.code,g.preguntas,g.dibujos||[])}}catch(e){}
+const qs=new URLSearchParams(location.search).get('sala');if(qs&&/^[A-Za-z]{4}$/.test(qs))$('#codigo').value=qs.toUpperCase();
+
+function leerPreguntas(){return $('#preguntas').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,10)}
+$('#bCrear').onclick=()=>{
+  if(!nombre())return $('#errCrear').textContent='Escribe tu nombre arriba.';
+  const p=leerPreguntas();if(!p.length)return $('#errCrear').textContent='Pon al menos una pregunta.';
+  if(!window.Peer)return $('#errCrear').textContent='No se ha podido cargar la conexión. Revisa internet o juega en un solo móvil.';
+  $('#errCrear').textContent='';crearHost(nuevoCodigo(),p,[]);
+};
+$('#bLocal').onclick=()=>{
+  if(!nombre())return $('#errCrear').textContent='Escribe tu nombre arriba.';
+  const p=leerPreguntas();if(!p.length)return $('#errCrear').textContent='Pon al menos una pregunta.';
+  modo='local';sala=null;preguntas=p;dibujos.clear();$('#salaChip').textContent='Un solo móvil';$('#salaChip').classList.remove('hide');
+  pintarFiltros();qi=0;empezarDibujo();
+};
+
+/* ---------- Anfitrión ---------- */
+function guardarHost(){try{store.set('sd-host',JSON.stringify({code:sala,preguntas,dibujos:[...dibujos.values()]}))}catch(e){}}
+function crearHost(code,p,lista){
+  if(!window.Peer)return $('#errCrear').textContent='No se ha podido cargar la conexión.';
+  modo='host';sala=code;preguntas=p;dibujos=new Map(lista.filter(valido).map(d=>[d.id,limpio(d)]));
+  estado('Abriendo la sala…');
+  peer=new Peer(PREFIJO+code);
+  peer.on('open',()=>{estado('');guardarHost();abrirSala();pedirPantalla()});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'&&!lista.length){peer.destroy();crearHost(nuevoCodigo(),p,[]);return}
+    if(e.type==='unavailable-id'){estado('Esa sala sigue abierta en otro dispositivo.');return}
+    if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')estado('Sin conexión con el servidor. Reintentando…');
+  });
+  peer.on('disconnected',()=>{estado('Conexión perdida. Reintentando…');setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000)});
+  peer.on('connection',c=>{
+    c.on('open',()=>{conns.push(c);c.send({t:'sala',preguntas,dibujos:[...dibujos.values()]});contar()});
+    c.on('data',m=>{if(m&&m.t==='dibujo'&&valido(m.d))nuevoDibujo(limpio(m.d))});
+    c.on('close',()=>{conns=conns.filter(x=>x!==c);contar()});
+  });
+}
+function nuevoDibujo(d){
+  dibujos.set(d.id,d);sincronizar();
+  if(modo==='host'){guardarHost();for(const c of conns)if(c.open)try{c.send({t:'add',d})}catch(e){}}
+}
+function abrirSala(){
+  $('#salaChip').textContent='Sala '+sala;$('#salaChip').classList.remove('hide');
+  const url=location.origin+location.pathname+'?sala='+sala;
+  try{const q=qrcode(0,'M');q.addData(url);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){$('#qr').textContent=''}
+  $('#qrCode').textContent=sala;$('#qrBox').classList.remove('hide');$('#bQR').classList.remove('hide');
+  pintarFiltros();sincronizar();abrirLienzo();
+}
+function contar(){if(modo==='host')estado(conns.length?'':'Esperando a que entre la gente…');sincronizar()}
+
+/* ---------- Invitado ---------- */
+$('#bEntrar').onclick=()=>{
+  if(!nombre())return $('#errEntrar').textContent='Escribe tu nombre arriba.';
+  const c=$('#codigo').value.trim().toUpperCase();
+  if(!/^[A-Z]{4}$/.test(c))return $('#errEntrar').textContent='El código tiene 4 letras.';
+  if(!window.Peer)return $('#errEntrar').textContent='No se ha podido cargar la conexión. Revisa internet.';
+  $('#errEntrar').textContent='Buscando la sala…';modo='guest';sala=c;
+  if(!peer||peer.destroyed){peer=new Peer();peer.on('open',conectar);peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){if(yaConectado){estado('Se ha perdido la sala. Pulsa Reconectar cuando vuelva.');}else{$('#errEntrar').textContent='No hay ninguna sala abierta con ese código.';modo=null}}
+    else $('#errEntrar').textContent='Problema de conexión. Inténtalo de nuevo.'})}
+  else conectar();
+};
+function conectar(){
+  hostConn=peer.connect(PREFIJO+sala,{reliable:true});
+  hostConn.on('open',()=>{yaConectado=true;estado('');$('#errEntrar').textContent='';for(const d of misDibujos.values())hostConn.send({t:'dibujo',d})});
+  hostConn.on('data',m=>{
+    if(!m)return;
+    if(m.t==='sala'){const primera=!preguntas.length;preguntas=(Array.isArray(m.preguntas)?m.preguntas:[]).map(String).slice(0,10);dibujos=new Map((m.dibujos||[]).filter(valido).map(d=>[d.id,limpio(d)]));
+      $('#salaChip').textContent='Sala '+sala;$('#salaChip').classList.remove('hide');pintarFiltros();sincronizar();if(primera){qi=0;empezarDibujo()}}
+    if(m.t==='add'&&valido(m.d)){dibujos.set(m.d.id,limpio(m.d));sincronizar()}
+  });
+  hostConn.on('close',()=>{if(modo==='guest')estado('Se ha cortado la conexión con la sala. Tus dibujos se enviarán al volver.');setTimeout(()=>{if(modo==='guest'&&!(hostConn&&hostConn.open))conectar()},4000)});
+}
+
+/* ---------- Dibujar ---------- */
+const pad=$('#pad'),ctx=pad.getContext('2d');
+let color=COLS[0],grosor=14,goma=false,hist=[],trazando=false,last=null,haTrazo=false;
+$('#colores').innerHTML=COLS.map((c,i)=>`<button class="sw${i?'':' on'}" style="background:${c}" data-c="${c}" aria-label="Color ${i+1}"></button>`).join('');
+$('#colores').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;color=b.dataset.c;goma=false;$('#tGoma').classList.remove('on');for(const x of $('#colores').children)x.classList.toggle('on',x===b)};
+const setG=(g,b)=>{grosor=g;for(const x of['#tFino','#tGordo'])$(x).classList.toggle('on',$(x)===b)};
+$('#tFino').onclick=e=>setG(6,e.currentTarget);$('#tGordo').onclick=e=>setG(14,e.currentTarget);
+$('#tGoma').onclick=e=>{goma=!goma;e.currentTarget.classList.toggle('on',goma)};
+$('#tDeshacer').onclick=()=>{const im=hist.pop();if(im)ctx.putImageData(im,0,0)};
+$('#tBorrar').onclick=()=>{guardaHist();ctx.clearRect(0,0,pad.width,pad.height);haTrazo=false};
+function tamPad(){const r=pad.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);pad.width=Math.round(r.width*dpr);pad.height=Math.round(r.height*dpr)}
+function guardaHist(){try{hist.push(ctx.getImageData(0,0,pad.width,pad.height));if(hist.length>20)hist.shift()}catch(e){}}
+const pos=e=>{const r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}};
+pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);guardaHist();trazando=true;last=pos(e);trazo(last,last)});
+pad.addEventListener('pointermove',e=>{if(!trazando)return;const p=pos(e);trazo(last,p);last=p});
+const fin=()=>{trazando=false};pad.addEventListener('pointerup',fin);pad.addEventListener('pointercancel',fin);
+function trazo(a,b){const k=pad.width/400;ctx.globalCompositeOperation=goma?'destination-out':'source-over';ctx.strokeStyle=color;ctx.lineWidth=(goma?28:grosor)*k;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x+.01,b.y);ctx.stroke();if(!goma)haTrazo=true}
+
+function empezarDibujo(){
+  if(qi>=preguntas.length){abrirLienzo();return}
+  show('vDibujar');
+  $('#paso').textContent=`Pregunta ${qi+1} de ${preguntas.length} · ${$('#nombre').value.trim()}`;
+  $('#pregunta').innerHTML=(preguntas[qi].includes('|')?`<b>${esc(etiqueta(qi))}</b>`:'')+esc(textoP(qi));
+  $('#errDib').textContent='';
+  requestAnimationFrame(()=>{tamPad();ctx.clearRect(0,0,pad.width,pad.height);hist=[];haTrazo=false});
+}
+function recorte(){
+  const W=pad.width,H=pad.height,d=ctx.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(d[(y*W+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;
+  const m=6;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W,x1+m);y1=Math.min(H,y1+m);
+  const w=x1-x0,h=y1-y0,s=Math.min(1,260/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(pad,x0,y0,w,h,0,0,c.width,c.height);
+  return c.toDataURL('image/png');
+}
+$('#bSaltar').onclick=()=>{qi++;empezarDibujo()};
+$('#bSig').onclick=()=>{
+  const png=haTrazo?recorte():null;
+  if(!png)return $('#errDib').textContent='Dibuja algo, o pulsa «Saltar pregunta».';
+  const d={id:persona+'-'+qi,autor:$('#nombre').value.trim(),q:qi,png,t:Date.now()};
+  if(modo==='guest'){misDibujos.set(d.id,d);dibujos.set(d.id,d);sincronizar();if(hostConn&&hostConn.open)try{hostConn.send({t:'dibujo',d})}catch(e){}}
+  else nuevoDibujo(d);
+  qi++;empezarDibujo();
+};
+
+/* ---------- Patio animado ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');let figs=new Map(),filtro=-1,nombres=false,W=0,H=0,dpr=1,visibles=[];
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tamCv(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr}
+const ro=new ResizeObserver(tamCv);ro.observe(cv);
+function sincronizar(){
+  for(const k of figs.keys())if(!dibujos.has(k))figs.delete(k);
+  for(const d of dibujos.values()){
+    const f=figs.get(d.id);if(f&&f.png===d.png)continue;
+    const img=new Image();img.src=d.png;
+    figs.set(d.id,{...(f||{x:.1+Math.random()*.8,y:.15+Math.random()*.6,vx:(Math.random()-.5)*.08,vy:(Math.random()-.5)*.06,ph:Math.random()*6.3,rot:(Math.random()-.5)*.3}),img,png:d.png,autor:d.autor,q:d.q});
+  }
+  const autores=new Set([...figs.values()].map(f=>f.autor));
+  let t=`${figs.size} dibujo${figs.size===1?'':'s'} de ${autores.size} persona${autores.size===1?'':'s'}.`;
+  if(modo==='host')t+=` ${conns.length} móvil${conns.length===1?'':'es'} conectado${conns.length===1?'':'s'}.`;
+  if(filtro>=0)t=textoP(filtro);
+  $('#cuenta').textContent=t+(filtro<0?' Toca una figura para ver de quién es.':'');
+  $('#emptyMsg').classList.toggle('hide',figs.size>0);
+}
+function pintarFiltros(){
+  const opts=[{i:-1,t:'Todas'},...preguntas.map((p,i)=>({i,t:etiqueta(i)}))];
+  $('#filtros').innerHTML=opts.map(o=>`<button data-i="${o.i}" class="${o.i===filtro?'on':''}">${esc(o.t)}</button>`).join('');
+}
+$('#filtros').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;filtro=+b.dataset.i;pintarFiltros();$('#tip').classList.add('hide');sincronizar()};
+$('#bAgitar').onclick=()=>{for(const f of figs.values()){f.vx=(Math.random()-.5)*.6;f.vy=(Math.random()-.5)*.5}};
+$('#bNombres').onclick=e=>{nombres=!nombres;e.currentTarget.classList.toggle('on',nombres)};
+$('#bQR').onclick=()=>$('#qrBox').classList.toggle('hide');
+$('#bDibujar').onclick=()=>{
+  if(modo==='local'){$('#nombre').value='';persona=Math.random().toString(36).slice(2,10);show('vInicio');$('#nombre').focus();
+    $('#bLocal').textContent='Empezar a dibujar';$('#bLocal').onclick=()=>{if(!nombre())return $('#errCrear').textContent='Escribe tu nombre arriba.';$('#errCrear').textContent='';qi=0;empezarDibujo()};return}
+  qi=0;empezarDibujo();
+};
+$('#bSalir').onclick=()=>{
+  if(modo==='host'&&!document.getElementById('bSalir').dataset.ok){$('#bSalir').dataset.ok='1';$('#bSalir').textContent='Pulsa otra vez para cerrar la sala';setTimeout(()=>{delete $('#bSalir').dataset.ok;$('#bSalir').textContent='Salir'},4000);return}
+  try{peer&&peer.destroy()}catch(e){}peer=null;conns=[];hostConn=null;try{wake&&wake.release()}catch(e){}
+  if(modo==='host')store.del('sd-host');
+  location.href=location.pathname;
+};
+$('#bFoto').onclick=()=>{
+  const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,c.height);gr.addColorStop(0,'#ffb48a');gr.addColorStop(.48,'#ffe2b0');gr.addColorStop(1,'#fff3dc');g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);
+  const sr=Math.min(80*dpr,Math.max(48*dpr,c.width*.12)),sol0=c.width*.88-sr/2;g.fillStyle='#FFC93C';g.beginPath();g.arc(sol0,c.height*.14+sr/2,sr/2,0,6.3);g.fill();
+  const sx=c.width/400,sy=c.height/300;g.save();g.scale(sx,sy);
+  
+  g.globalAlpha=.55;g.fillStyle='#e8a33d';g.beginPath();g.moveTo(0,225);g.quadraticCurveTo(90,185,180,215);g.quadraticCurveTo(270,245,400,205);g.lineTo(400,300);g.lineTo(0,300);g.fill();
+  g.globalAlpha=.85;g.fillStyle='#DC001B';g.beginPath();g.moveTo(0,255);g.quadraticCurveTo(120,228,230,250);g.quadraticCurveTo(340,272,400,245);g.lineTo(400,300);g.lineTo(0,300);g.fill();g.restore();
+  g.drawImage(cv,0,0);
+  const a=document.createElement('a');a.download='semana-en-dibujos-'+new Date().toLocaleDateString('es-ES').replace(/\//g,'-')+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
+};
+function abrirLienzo(){show('vLienzo');requestAnimationFrame(tamCv);$('#bDibujar').textContent=modo==='local'?'Pasar el móvil al siguiente':'Dibujar';sincronizar()}
+
+let tPrev=performance.now();
+function bucle(t){
+  const dt=Math.min(.05,(t-tPrev)/1000);tPrev=t;
+  if(!$('#vLienzo').classList.contains('hide')&&W){
+    cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);visibles=[];
+    const base=Math.max(70,Math.min(W,H)*.22);
+    for(const f of figs.values()){
+      if(filtro>=0&&f.q!==filtro)continue;if(!f.img.complete||!f.img.naturalWidth)continue;
+      if(!quieto){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.995;f.vy*=.995;
+        if(Math.hypot(f.vx,f.vy)<.04){f.vx+=(Math.random()-.5)*.02;f.vy+=(Math.random()-.5)*.015}
+        if(f.x<.08||f.x>.92){f.vx=-f.vx;f.x=Math.min(.92,Math.max(.08,f.x))}
+        if(f.y<.12||f.y>.78){f.vy=-f.vy;f.y=Math.min(.78,Math.max(.12,f.y))}
+        f.ph+=dt*2}
+      const s=base/Math.max(f.img.naturalWidth,f.img.naturalHeight),w=f.img.naturalWidth*s,h=f.img.naturalHeight*s;
+      const px=f.x*W,py=f.y*H+Math.sin(f.ph)*6,r=f.rot*.3+Math.sin(f.ph*.7)*.08;
+      cx.save();cx.translate(px,py);cx.fillStyle='rgba(168,0,18,.18)';cx.beginPath();cx.ellipse(0,h/2+10-Math.sin(f.ph)*6,w*.35,6,0,0,6.3);cx.fill();
+      cx.rotate(r);cx.drawImage(f.img,-w/2,-h/2,w,h);cx.restore();
+      if(nombres&&f.autor){cx.font='700 13px Nunito,sans-serif';cx.textAlign='center';const tw=cx.measureText(f.autor).width+12;
+        cx.fillStyle='rgba(29,20,22,.85)';cx.beginPath();cx.roundRect?cx.roundRect(px-tw/2,py+h/2+16,tw,20,10):cx.rect(px-tw/2,py+h/2+16,tw,20);cx.fill();cx.fillStyle='#fff';cx.fillText(f.autor,px,py+h/2+31)}
+      visibles.push({f,px,py,w,h});
+    }
+  }
+  requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  const hit=[...visibles].reverse().find(v=>Math.abs(x-v.px)<v.w/2&&Math.abs(y-v.py)<v.h/2);
+  const tip=$('#tip');if(!hit){tip.classList.add('hide');return}
+  tip.textContent=`${hit.f.autor||'Alguien'} · ${etiqueta(hit.f.q)}. ${textoP(hit.f.q)}`;
+  tip.style.left=Math.min(r.width-120,Math.max(120,hit.px))+'px';tip.style.top=Math.max(60,hit.py-hit.h/2)+'px';tip.classList.remove('hide');
+  hit.f.vx=(Math.random()-.5)*.5;hit.f.vy=-.3;
+});
+}
+</script>
+</body>
+</html>
